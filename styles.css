@@ -290,3 +290,36 @@ section[id]{scroll-margin-top:90px}
   nav{position:relative}
   .lang-toggle{position:absolute;top:10px;right:18px}
 }
+
+/* ---------- More-languages menu and Google Translate clean-up ---------- */
+.lang-toggle select{
+  font:inherit;font-size:.74rem;font-weight:700;letter-spacing:.03em;
+  max-width:96px;padding:5px 8px;border:0;border-radius:999px;cursor:pointer;
+  background:transparent;color:var(--muted);
+}
+.lang-toggle select:hover{color:var(--text)}
+.lang-toggle select option{background:#0e1d30;color:#eaf3fc}
+.lang-toggle select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#gt-notice{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:12px;max-width:calc(100vw - 28px);
+  padding:10px 14px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(10,22,38,.96);color:var(--muted);font-size:.82rem;
+  box-shadow:var(--shadow);
+}
+#gt-notice button{
+  font:inherit;font-size:.8rem;font-weight:700;white-space:nowrap;cursor:pointer;
+  padding:6px 12px;border:1px solid var(--blue);border-radius:8px;
+  background:transparent;color:var(--blue);
+}
+#gt-notice button:hover{background:rgba(92,196,255,.12)}
+/* hide Google's own banner and tooltips */
+body{top:0!important}
+.goog-te-banner-frame,.skiptranslate>iframe,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
+.goog-text-highlight{background:none!important;box-shadow:none!important}
+@media(max-width:900px){
+  .lang-toggle select{max-width:104px}
+}
+@media(max-width:560px){
+  #gt-notice{width:calc(100vw - 28px);justify-content:space-between}
+}

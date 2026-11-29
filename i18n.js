@@ -27,6 +27,8 @@
     "Student project by Kitzel Mendiola and Hipolito Olvera.": "Proyecto estudiantil de Kitzel Mendiola y Hipolito Olvera.",
     "A student design prototype. Not a medical device.": "Un prototipo de diseño estudiantil. No es un dispositivo médico.",
     "Language": "Idioma",
+    "More languages": "Más idiomas",
+    "More…": "Más…",
     "Project Overview": "Resumen del proyecto",
     "Project Media": "Medios del proyecto",
     "Prototype Gallery": "Galería del prototipo",
@@ -357,6 +359,17 @@
 
   var KEY = "vitalis-lang";
   var lang = "en";
+
+  // Extra languages use Google Translate (loaded only when one is chosen).
+  var MORE = [
+    ["zh-CN", "中文（简体）"], ["hi", "हिन्दी"], ["fr", "Français"], ["ar", "العربية"],
+    ["bn", "বাংলা"], ["pt", "Português"], ["ru", "Русский"], ["ur", "اردو"],
+    ["id", "Bahasa Indonesia"], ["de", "Deutsch"], ["ja", "日本語"], ["vi", "Tiếng Việt"],
+    ["ko", "한국어"], ["it", "Italiano"], ["tr", "Türkçe"], ["tl", "Filipino"]
+  ];
+  var MORE_CODES = MORE.map(function (m) { return m[0]; });
+  function isMore(l) { return MORE_CODES.indexOf(l) > -1; }
+  var gtState = "idle"; // idle | loading | ready
   var textRec = new WeakMap();
   var attrRec = new WeakMap();
   var ATTRS = ["alt", "aria-label", "title"];
@@ -460,25 +473,121 @@
   function save(l) { try { localStorage.setItem(KEY, l); } catch (e) { /* storage unavailable */ } }
   function load() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
 
+  // ----- Google Translate (only for the "More languages" menu) -----
+  function setCookie(value) {
+    var base = "googtrans=" + value + "; path=/";
+    document.cookie = value ? base : "googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    if (!value && location.hostname.indexOf(".") > -1) {
+      document.cookie = "googtrans=; path=/; domain=" + location.hostname + "; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    }
+  }
+
+  function pickCombo(code, tries) {
+    var combo = document.querySelector("select.goog-te-combo");
+    if (combo) {
+      if (combo.value !== code) {
+        combo.value = code;
+        combo.dispatchEvent(new Event("change"));
+      }
+      return;
+    }
+    if (tries < 40) setTimeout(function () { pickCombo(code, tries + 1); }, 150);
+  }
+
+  function ensureGoogle(code) {
+    if (gtState === "ready") { pickCombo(code, 0); return; }
+    if (gtState === "loading") return;
+    gtState = "loading";
+    var holder = document.createElement("div");
+    holder.id = "google_translate_element";
+    holder.className = "notranslate";
+    holder.setAttribute("aria-hidden", "true");
+    holder.style.cssText = "position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden";
+    document.body.appendChild(holder);
+    window.vitalisGoogleInit = function () {
+      try {
+        new window.google.translate.TranslateElement({
+          pageLanguage: "en", autoDisplay: false,
+          includedLanguages: MORE_CODES.join(",")
+        }, "google_translate_element");
+        gtState = "ready";
+        pickCombo(lang, 0);
+      } catch (e) { gtState = "idle"; }
+    };
+    var sc = document.createElement("script");
+    sc.src = "https://translate.google.com/translate_a/element.js?cb=vitalisGoogleInit";
+    sc.async = true;
+    sc.onerror = function () { gtState = "idle"; showNotice("error"); };
+    document.head.appendChild(sc);
+  }
+
+  function showNotice(kind) {
+    var n = document.getElementById("gt-notice");
+    if (!isMore(lang) && kind !== "error") { if (n) n.remove(); return; }
+    if (!n) {
+      n = document.createElement("div");
+      n.id = "gt-notice";
+      n.setAttribute("role", "status");
+      document.body.appendChild(n);
+    }
+    n.innerHTML = "";
+    var span = document.createElement("span");
+    span.textContent = kind === "error"
+      ? "Could not load Google Translate. Check your connection and try again."
+      : "Automatic translation by Google Translate. It may contain mistakes.";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = kind === "error" ? "Close" : "Show original";
+    b.addEventListener("click", function () { setLang("en", true); });
+    n.appendChild(span); n.appendChild(b);
+  }
+
   function setLang(l, persist) {
-    lang = l === "es" ? "es" : "en";
+    var wasMore = isMore(lang);
+    var next = l === "es" ? "es" : isMore(l) ? l : "en";
+    // Going from a Google language back to English/Spanish: reload for a clean page.
+    if (wasMore && !isMore(next)) {
+      setCookie("");
+      if (persist) save(next);
+      if (next === "es") { try { var u = new URL(location.href); u.searchParams.set("lang", "es"); location.replace(u.toString()); return; } catch (e) { /* fall through */ } }
+      location.reload();
+      return;
+    }
+    lang = next;
     if (persist) save(lang);
     if (observer) observer.disconnect();
-    document.documentElement.setAttribute("lang", lang);
-    walk(document);
-    observe();
+    if (isMore(lang)) {
+      // Google translates from English, so make sure the page is in English first.
+      var keep = lang; lang = "en"; walk(document); lang = keep;
+      document.documentElement.setAttribute("lang", lang);
+      setCookie("/en/" + lang);
+      observe();
+      ensureGoogle(lang);
+    } else {
+      document.documentElement.setAttribute("lang", lang);
+      walk(document);
+      observe();
+    }
+    syncToggle();
+    showNotice();
+    try { document.dispatchEvent(new CustomEvent("vitalis:langchange", { detail: { lang: lang } })); } catch (e) { /* old browser */ }
+  }
+
+  function syncToggle() {
     var btns = document.querySelectorAll(".lang-toggle button");
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang") === lang ? "true" : "false");
     }
-    try { document.dispatchEvent(new CustomEvent("vitalis:langchange", { detail: { lang: lang } })); } catch (e) { /* old browser */ }
+    var sel = document.querySelector(".lang-toggle select");
+    if (sel) sel.value = isMore(lang) ? lang : "";
   }
 
   function buildToggle() {
     var nav = document.querySelector("header nav");
     if (!nav || nav.querySelector(".lang-toggle")) return;
     var box = document.createElement("div");
-    box.className = "lang-toggle";
+    box.className = "lang-toggle notranslate";
+    box.setAttribute("translate", "no");
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", "Language");
     [["en", "EN", "English"], ["es", "ES", "Español"]].forEach(function (o) {
@@ -491,6 +600,18 @@
       b.addEventListener("click", function () { setLang(o[0], true); });
       box.appendChild(b);
     });
+    var sel = document.createElement("select");
+    sel.setAttribute("aria-label", "More languages");
+    var ph = document.createElement("option");
+    ph.value = ""; ph.textContent = "More…";
+    sel.appendChild(ph);
+    MORE.forEach(function (m) {
+      var o = document.createElement("option");
+      o.value = m[0]; o.textContent = m[1];
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", function () { if (sel.value) setLang(sel.value, true); });
+    box.appendChild(sel);
     nav.appendChild(box);
   }
 
@@ -499,8 +620,8 @@
     if (typeof MutationObserver === "function") observer = new MutationObserver(onMutations);
     var wanted = null;
     try { wanted = new URLSearchParams(location.search).get("lang"); } catch (e) { /* ignore */ }
-    if (wanted !== "es" && wanted !== "en") wanted = load();
-    setLang(wanted === "es" ? "es" : "en", false);
+    if (wanted !== "es" && wanted !== "en" && !isMore(wanted)) wanted = load();
+    setLang(wanted === "es" || isMore(wanted) ? wanted : "en", false);
   }
 
   window.VitalisLang = { set: function (l) { setLang(l, true); }, get: function () { return lang; } };
