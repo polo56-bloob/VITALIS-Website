@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Sleep Scheduler Design | VITALIS NASA HUNCH</title><link rel="stylesheet" href="styles.css"><script src="i18n.js" defer></script></head><body><a class="skip-link" href="#main">Skip to content</a><header><nav><div class="nav-brand"><a class="logo" href="index.html" aria-label="VITALIS home">VITAL<span>I</span>S</a><img class="team-top" src="NASA_Hunch-Vitalis.png" alt="VITALIS logo"></div><div class="nav-links"><a href="index.html">Home</a><a href="problem.html">Problem</a><a href="solution.html">Solution</a><a href="process.html">Process</a><a href="pdr.html">PDR</a><a href="prototype.html">Prototype</a><a href="scheduler.html" aria-current="page">Scheduler</a><a href="testing.html">Testing</a><a href="media.html">Media</a><a href="team.html">Team</a><a href="technology.html">Technology</a><a href="bibliography.html">Bibliography</a></div></nav></header><main id="main"><div class="page-intro"><div class="eyebrow">VITALIS • NASA HUNCH SFT 2026–27</div><h1 class="page-title">Sleep Scheduler Design</h1><div class="subnav" role="navigation" aria-label="On this page"><a href="#policy">Policy</a><a href="#segments">Sleep segments</a><a href="#transitions">Transitions &amp; naps</a><a href="#shifts">Work shifts</a><a href="#limits">Current limits</a></div></div><div class="page-content">
+<section id="policy"><div class="eyebrow">Scheduling policy</div><h2>How the scheduler decides</h2>
+<p>The sleep scheduler is the core of VITALIS. These six rules describe the policy the scheduler is designed around. They are design rules for a student prototype, not approved operational procedures.</p>
+<ol class="num-list">
+<li><strong>Required work keeps its time.</strong>Required mission work keeps its assigned time. The scheduler does not move it to make room for sleep.</li>
+<li><strong>Sleep goes around work.</strong>Sleep is scheduled around required work where possible.</li>
+<li><strong>Transitions are flexible.</strong>Pre-sleep and post-sleep transition periods can flex around other commitments.</li>
+<li><strong>Overlaps show warnings.</strong>When something overlaps, the schedule must display a visible warning.</li>
+<li><strong>No fake continuity.</strong>Interrupted sleep must not be presented as uninterrupted sleep.</li>
+<li><strong>A warning is not a fix.</strong>A warning means a conflict was detected. It does not mean the conflict has been resolved.</li>
+</ol>
+<div class="callout"><h3>Design reference, not a universal rule</h3>
+<p>One scheduling design reference we used was an 8.5-hour sleep opportunity with a two-hour pre-sleep transition and a 1.5-hour post-sleep transition. We treat this as a starting reference for design discussions. It is not a requirement that applies to every astronaut. In VITALIS the manager can set a different target sleep duration for each crew member.</p></div>
+</section>
+
+<section id="segments"><div class="eyebrow">Sleep segments</div><h2>When work interrupts sleep</h2>
+<p>If required mission work falls inside a planned sleep window, the scheduler does not count the whole window as one block of sleep. It splits the opportunity into separate uninterrupted segments and shows the work in between.</p>
+<div class="card">
+<div class="tl-label">Illustration: original sleep window</div>
+<div class="tl"><div class="tl-bar"><div class="tl-seg window" style="flex:9">Planned sleep window (9 h)</div></div><div class="tl-times"><span>22:00</span><span>07:00</span></div></div>
+<div class="tl-label">Illustration: after a required mission event is placed</div>
+<div class="tl"><div class="tl-bar"><div class="tl-seg sleep" style="flex:3">Segment 1<br>3 h</div><div class="tl-seg work" style="flex:1.5">Mission work<br>1.5 h</div><div class="tl-seg sleep" style="flex:4.5">Segment 2<br>4.5 h</div></div><div class="tl-times" style="gap:3px"><span style="flex:3">22:00</span><span style="flex:1.5">01:00</span><span style="flex:4.5;display:flex;justify-content:space-between"><span>02:30</span><span>07:00</span></span></div></div>
+<p class="muted" style="margin-top:14px">In this example the window is 9 hours long, but only 7.5 hours are actual sleep, in two separate segments. The schedule shows a warning for the overlap. The times are made up to explain the idea. They are not output from the app.</p>
+</div>
+</section>
+
+<section id="transitions"><div class="eyebrow">Transitions and naps</div><h2>Transitions and recovery naps</h2>
+<div class="card">
+<div class="tl-label">Design reference layout</div>
+<div class="tl"><div class="tl-bar"><div class="tl-seg trans" style="flex:2">Pre-sleep transition<br>2 h</div><div class="tl-seg sleep" style="flex:8.5">Sleep opportunity<br>8.5 h</div><div class="tl-seg trans" style="flex:1.5">Post-sleep<br>1.5 h</div></div></div>
+<p class="muted" style="margin-top:14px">This is the 8.5 h / 2 h / 1.5 h reference described above. In the app these values depend on the selected crew member and the schedule around them.</p>
+</div>
+<div class="two" style="margin-top:18px">
+<div class="card"><h3>Pre-sleep and post-sleep transitions</h3><p>The Sleep Plan screen shows a pre-sleep transition before the sleep opportunity and a post-sleep transition after it. Because they are flexible, they can overlap with other items, and when they do, the overlap is flagged.</p></div>
+<div class="card"><h3>Recovery naps</h3><p>The scheduler can add a recovery nap. A nap has to fit around required mission work. The Sleep Plan screen also notes when the target sleep is reached only by combining the main sleep with a recovery nap. Our automated tests include boundary cases, such as a nap that ends exactly when a mission begins and a nap that starts exactly when a mission ends.</p></div>
+</div>
+<figure class="shot" style="max-width:520px;margin:18px 0 0"><img src="Testing_SleepPlan.png" alt="Sleep Plan screen showing fatigue risk, recommended sleep and wake times, a pre-sleep transition, a main sleep opportunity, an uninterrupted segment, a post-sleep transition, and the plan inputs" loading="lazy"><figcaption>The Sleep Plan screen for a test profile on December 13, 2026: a fatigue risk gauge, recommended sleep and wake times, a pre-sleep transition, the main sleep opportunity, uninterrupted sleep segments, a post-sleep transition, and the plan inputs (recent sleep, caffeine intake, hours awake, and previous fatigue score). Prototype screenshot, not NASA operational software.</figcaption></figure>
+</section>
+
+<section id="shifts"><div class="eyebrow">Work shifts</div><h2>How work shifts are handled</h2>
+<div class="grid">
+<div class="card"><h3>Shift types</h3><p>The prototype supports Night, Morning, and Evening shifts. The sleep plan takes the assigned shift into account.</p></div>
+<div class="card"><h3>Manager overrides</h3><p>A manager can override a crew member's shift. Crew members cannot access the full crew-management view.</p></div>
+<div class="card"><h3>Gradual transitions</h3><p>Shift start and shift end can change by at most one hour per day, so a crew member moves toward a new shift in steps. This is implemented, and we are still validating it.</p></div>
+</div>
+<div class="callout warn"><h3>Open schedule hours are not approved free time</h3><p>Hours with nothing scheduled are open time on the schedule. The app's weekly schedule says so itself: unfilled hours are open time, not manager-approved free time.</p></div>
+</section>
+
+<section id="limits"><div class="eyebrow">Current limits</div><h2>What is still being checked</h2>
+<p>Testing has shown cases where the scheduler's output looks inconsistent, including a saved plan with zero scheduled sleep hours and some saved plans that do not match the crew member's target sleep duration. These are not fixed yet. See <a href="testing.html#learned">What We Learned From Testing</a> for details.</p>
+</section>
+</div></main><footer><strong>VITALIS</strong><br>NASA HUNCH SFT 2026–27 • Lunar Sleep-Shift Scheduling Tool<small>Student project by Kitzel Mendiola and Hipolito Olvera.</small><span class="disclaimer">A student design prototype. Not a medical device.</span></footer></body></html>
